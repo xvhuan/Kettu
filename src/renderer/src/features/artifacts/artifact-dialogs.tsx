@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { documentFileName, projectFileProblem } from '@shared/artifact-project-file'
 import { ARTIFACT_TITLE_CHARS, longer } from '@shared/artifacts'
@@ -46,6 +46,10 @@ import { deletedToast } from './menu-entries'
 /** Renaming and deleting permanently, asked from any artifact's menu. */
 export function ArtifactDialogs() {
   const dialog = useArtifactsStore((s) => s.dialog)
+  const saveOpener = useRef<(() => HTMLElement | null) | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (dialog?.kind === 'saveToProject') saveOpener.current = dialog.returnFocus
+  }, [dialog])
   const close = (): void => askArtifactDialog(null)
   return (
     <>
@@ -55,7 +59,14 @@ export function ArtifactDialogs() {
         </DialogContent>
       </Dialog>
       <Dialog open={dialog?.kind === 'saveToProject'} onOpenChange={(open) => !open && close()}>
-        <DialogContent showCloseButton={false}>
+        <DialogContent
+          showCloseButton={false}
+          finalFocus={() => {
+            const opener = saveOpener.current
+            saveOpener.current = undefined
+            return opener?.() ?? true
+          }}
+        >
           {dialog?.kind === 'saveToProject' && (
             <SaveToProjectForm key={dialog.id} dialog={dialog} />
           )}

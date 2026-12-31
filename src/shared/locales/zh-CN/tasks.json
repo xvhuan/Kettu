@@ -297,7 +297,10 @@
     "cancelledLine": "工作流已停止"
   },
   "deliverables": {
-    "version": "第 {{version}} 版"
+    "version": "第 {{version}} 版",
+    "versions": "交付第 {{version}} 版 · 预览第 {{preview}} 版",
+    "reference": "引用产出品，不固定版本",
+    "remote": "远端主机"
   },
   "steps": {
     "sentBack_other": "退回 {{count}} 次",

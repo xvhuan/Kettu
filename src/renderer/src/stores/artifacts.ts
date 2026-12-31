@@ -115,6 +115,7 @@ export type ArtifactDialog =
       version: number
       project: string
       synced: string | null
+      returnFocus?: () => HTMLElement | null
     }
 
 function dialogHasArtifact(dialog: ArtifactDialog, match: (id: string) => boolean): boolean {

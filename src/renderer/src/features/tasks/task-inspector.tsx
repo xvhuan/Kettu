@@ -90,7 +90,7 @@ import { NeedCards, StepNeedCards, StopWorkflowButton } from './needs'
 import { PinEditor } from './pin-editor'
 import { StepTitleDisplay } from './step-title'
 import { useStepTitleParts } from './use-step-title'
-import { DocumentChip } from './timeline'
+import { DocumentChip } from './document-chip'
 
 export type TaskInspectorTab = 'step' | 'needs' | 'deliverables' | 'pin'
 
@@ -942,21 +942,7 @@ function StepDetailBody({
       {round?.document && (
         <div className="flex flex-col gap-1.5 rounded-xl bg-surface p-3 shadow-(--thread-card-shadow)">
           <div className="text-small font-medium text-tertiary">{t('inspector.document')}</div>
-          <DocumentChip
-            taskId={view.id}
-            artifactId={round.document.artifactId}
-            label={round.document.title}
-            className="w-full rounded-lg px-2.5 py-2"
-          >
-            <span className="flex min-w-0 flex-col text-left">
-              <span className="truncate text-meta font-medium text-primary">
-                {round.document.title}
-              </span>
-              <span className="text-small text-tertiary">
-                {t('review.version', { version: round.document.version })}
-              </span>
-            </span>
-          </DocumentChip>
+          <DocumentChip panel={taskPanel(view.id)} document={round.document} variant="inspector" />
         </div>
       )}
 

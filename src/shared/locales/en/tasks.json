@@ -301,7 +301,10 @@
     "cancelledLine": "Workflow stopped"
   },
   "deliverables": {
-    "version": "Version {{version}}"
+    "version": "Version {{version}}",
+    "versions": "Delivered v{{version}} · Preview v{{preview}}",
+    "reference": "Refers to the artifact, not a fixed version",
+    "remote": "Remote host"
   },
   "steps": {
     "sentBack_one": "Sent back {{count}} time",

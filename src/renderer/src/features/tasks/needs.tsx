@@ -75,7 +75,9 @@ import { cn } from '@renderer/lib/utils'
 import { agentName } from '@renderer/stores/agents'
 import { useSessionsStore } from '@renderer/stores/sessions'
 import { useTasksStore } from '@renderer/stores/tasks'
+import { taskPanel } from '@renderer/stores/view'
 import { useCardRoom } from './card-room'
+import { DocumentChip } from './document-chip'
 import {
   blockedText,
   heldRound,
@@ -94,7 +96,6 @@ import {
   type StepAttachmentDraft,
 } from './step-attachments'
 import { CancelTaskDialog } from './task-menu'
-import { DocumentChip } from './timeline'
 
 /** Secondary exit button on the left of a workflow need card; confirms once before stopping. */
 export function StopWorkflowButton({
@@ -351,9 +352,8 @@ function ReviewDocumentPreview({
   onOpenArtifact?: (artifactId: string) => void
   onExcerptLoaded?: (excerpt: string | null) => void
 }) {
-  const { t } = useTranslation('tasks')
   const [preview, setPreview] = useState<
-    { kind: 'loading' } | { kind: 'document'; excerpt: string; version: number } | { kind: 'other' }
+    { kind: 'loading' } | { kind: 'document'; excerpt: string } | { kind: 'other' }
   >({ kind: 'loading' })
 
   useEffect(() => {
@@ -363,7 +363,7 @@ function ReviewDocumentPreview({
         if (!live) return
         const isDoc =
           read.type?.name === 'document' || read.files.some((f) => f.path === DOCUMENT_ENTRY)
-        if (!isDoc) {
+        if (!isDoc || read.version !== version) {
           setPreview({ kind: 'other' })
           onExcerptLoaded?.(null)
           return
@@ -381,7 +381,7 @@ function ReviewDocumentPreview({
           onExcerptLoaded?.(null)
           return
         }
-        setPreview({ kind: 'document', excerpt, version: read.version })
+        setPreview({ kind: 'document', excerpt })
         onExcerptLoaded?.(excerpt)
       })
       .catch(() => {
@@ -395,70 +395,25 @@ function ReviewDocumentPreview({
     }
   }, [artifactId, version, title, onExcerptLoaded])
 
-  if (preview.kind === 'document') {
-    return (
-      <div
-        data-testid="review-document-preview"
-        className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-(--border-subtle) bg-(--bg-hover) px-3 py-2.5"
-      >
-        <div className="flex items-center justify-between gap-2 text-hint text-(--thread-muted)">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <Glyph icon={File01Icon} size={13} className="shrink-0" />
-            <span className="truncate font-medium text-(--thread-ink)">{title}</span>
-            <span className="shrink-0">
-              {t('review.versionOnly', { version: preview.version })}
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={() => onOpenArtifact?.(artifactId)}
-            className="shrink-0 rounded-md px-1.5 py-0.5 text-hint font-medium text-(--control-on) hover:bg-(--bg-selected)"
-          >
-            {t('review.viewFull')}
-          </button>
-        </div>
-        <div className="min-w-0 text-small text-(--thread-text)" data-selectable="">
-          <MarkdownNote text={preview.excerpt} maxHeight={180} />
-        </div>
-      </div>
-    )
-  }
-
-  if (onOpenArtifact) {
-    return (
-      <button
-        type="button"
-        onClick={() => onOpenArtifact(artifactId)}
-        className="flex w-full max-w-full items-center gap-2 rounded-[10px] bg-(--thread-chip) px-3 py-2 text-hint text-(--thread-ink) hover:bg-(--shell-chip-hover) focus-visible:outline-[1.5px] focus-visible:outline-(--focus)"
-      >
-        <Glyph icon={File01Icon} size={13} className="shrink-0" />
-        <span className="flex min-w-0 flex-col text-left">
-          <span className="truncate text-small font-medium">{title}</span>
-          <span className="truncate text-hint text-(--thread-muted)">
-            {t('review.versionOnly', { version })}
-          </span>
-        </span>
-        <span className="ml-auto shrink-0 font-medium text-(--control-on)">
-          {t('review.viewFull')}
-        </span>
-      </button>
-    )
-  }
-
-  return (
+  const chip = (
     <DocumentChip
-      taskId={taskId}
-      artifactId={artifactId}
-      label={title}
-      className="w-full rounded-[10px] px-3 py-2"
+      panel={taskPanel(taskId)}
+      document={{ artifactId, version, title }}
+      variant={preview.kind === 'document' ? 'excerpt' : 'review'}
+      onOpenArtifact={onOpenArtifact}
+    />
+  )
+  if (preview.kind !== 'document') return chip
+  return (
+    <div
+      data-testid="review-document-preview"
+      className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-(--border-subtle) bg-(--bg-hover) px-3 py-2.5"
     >
-      <span className="flex min-w-0 flex-col text-left">
-        <span className="truncate text-small font-medium">{title}</span>
-        <span className="truncate text-hint text-(--thread-muted)">
-          {t('review.version', { version })}
-        </span>
-      </span>
-    </DocumentChip>
+      {chip}
+      <div className="min-w-0 text-small text-(--thread-text)" data-selectable="">
+        <MarkdownNote text={preview.excerpt} maxHeight={180} />
+      </div>
+    </div>
   )
 }
 
@@ -577,20 +532,10 @@ function ReviewCard({
                   />
                 ) : (
                   <DocumentChip
-                    taskId={view.id}
-                    artifactId={round.document.artifactId}
-                    label={round.document.title}
-                    className="w-full rounded-[10px] px-3 py-2"
-                  >
-                    <span className="flex min-w-0 flex-col text-left">
-                      <span className="truncate text-small font-medium">
-                        {round.document.title}
-                      </span>
-                      <span className="truncate text-hint text-(--thread-muted)">
-                        {t('review.version', { version: round.document.version })}
-                      </span>
-                    </span>
-                  </DocumentChip>
+                    panel={taskPanel(view.id)}
+                    document={round.document}
+                    variant="review"
+                  />
                 ))}
               {comments > 0 && (
                 <span className="flex items-center gap-1.5 text-hint text-(--thread-muted)">

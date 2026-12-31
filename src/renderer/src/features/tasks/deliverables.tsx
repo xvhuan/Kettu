@@ -2,8 +2,6 @@
 // documents its steps handed in, and the files and links they handed over.
 
 import { useEffect } from 'react'
-import { File01Icon } from '@hugeicons/core-free-icons'
-import { useTranslation } from 'react-i18next'
 import type { TaskDeliverable } from '@shared/workflow'
 import { mapWslPathToWindows } from '@shared/wsl-path'
 import { parseFileRef } from '@renderer/features/files/file-refs'
@@ -11,11 +9,10 @@ import { FileTypeIcon } from '@renderer/features/files/file-type-icon'
 import { nameOf } from '@renderer/features/files/paths'
 import { useLocalWslDistroForPath } from '@renderer/features/files/wsl-local'
 import { ConfirmedLink } from '@renderer/features/session/link-confirm'
-import { Glyph } from '@renderer/features/shell/glyph'
 import { cn } from '@renderer/lib/utils'
-import { artifactListShown, artifactStanding, useArtifactsStore } from '@renderer/stores/artifacts'
+import { artifactListShown, useArtifactsStore } from '@renderer/stores/artifacts'
 import { openFile, revealFolder, useFilesStore } from '@renderer/stores/files'
-import { openArtifactTab } from '@renderer/stores/view'
+import { DocumentChip } from './document-chip'
 
 function deliverableKey(item: TaskDeliverable): string {
   switch (item.kind) {
@@ -80,7 +77,6 @@ function Row({
   projectPath: string | null
   local: boolean
 }) {
-  const { t } = useTranslation('tasks')
   switch (item.kind) {
     case 'pull_request':
       return <ConfirmedLink url={item.url} />
@@ -92,30 +88,7 @@ function Row({
         </>
       )
     case 'document':
-      return (
-        <>
-          <button
-            type="button"
-            className="text-left"
-            onClick={() => {
-              if (artifactStanding(useArtifactsStore.getState(), item.artifactId) === 'hidden') {
-                return
-              }
-              openArtifactTab(panel, item.artifactId, { preview: true })
-            }}
-          >
-            <span className="thread-link">
-              <Glyph
-                icon={File01Icon}
-                size={14}
-                className="relative -top-[1.5px] mr-1.5 inline-block align-middle"
-              />
-              {item.title}
-            </span>
-          </button>
-          <Detail text={t('deliverables.version', { version: item.version })} />
-        </>
-      )
+      return <DocumentChip panel={panel} document={item} variant="row" />
     case 'file':
       return <FileDeliverableRow item={item} projectPath={projectPath} local={local} />
   }

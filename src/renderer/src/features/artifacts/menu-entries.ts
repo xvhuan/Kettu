@@ -111,6 +111,16 @@ export function deletedToast(id: string, title: string): void {
   )
 }
 
+export function copyArtifactReference(
+  target: Pick<MenuTarget, 'id' | 'title' | 'project' | 'scratch'>,
+): void {
+  void copyText(referenceText(target, target.project, target.scratch)).then((copied) =>
+    copied
+      ? toast(i18n.t('artifacts:menu.referenceCopied'))
+      : toast(i18n.t('artifacts:menu.referenceCopyFailed'), undefined, { tone: 'warning' }),
+  )
+}
+
 /** What an artifact's menu acts on. */
 export interface MenuTarget {
   id: string
@@ -350,12 +360,7 @@ export function useEntries(target: MenuTarget, options: MenuOptions): Entry[] {
     key: 'copy-reference',
     label: t('menu.copyReference'),
     icon: Copy01Icon,
-    run: () =>
-      void copyText(referenceText(target, target.project, target.scratch)).then((copied) =>
-        copied
-          ? toast(t('menu.referenceCopied'))
-          : toast(t('menu.referenceCopyFailed'), undefined, { tone: 'warning' }),
-      ),
+    run: () => copyArtifactReference(target),
   })
   if (!options.exportsApart) {
     entries.push(

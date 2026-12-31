@@ -72,27 +72,54 @@ export interface ExportProps {
   sheet?: number
   /** Saves a single page as an image, where a host can render it. */
   onDownloadPng?: () => void
+  saveCopyOnly?: boolean
+}
+
+export function useSaveToProject(
+  props: ExportProps,
+  returnFocus?: () => HTMLElement | null,
+): (() => void) | null {
+  const { id, title, version, latest, type, canvas = false, project, projectFile } = props
+  const supported = useHostHasRecord('projectFiles')
+  if (type !== 'document' || project === null || !supported) return null
+  return () =>
+    takeVersion(
+      { id, version, canvas, latest },
+      (version) =>
+        askArtifactDialog({
+          kind: 'saveToProject',
+          id,
+          title,
+          version,
+          project,
+          synced: projectFile,
+          returnFocus,
+        }),
+      (error) => toast(errorMessage(error), undefined, { tone: 'warning' }),
+    )
 }
 
 /** The formats an artifact is exported as, and the places it is saved to, as a menu's items. */
-export function useExportItems({
-  id,
-  title,
-  version,
-  latest,
-  files,
-  type,
-  canvas = false,
-  project,
-  projectFile,
-  officeFile = null,
-  sheet,
-  onDownloadPng,
-}: ExportProps): MenuItem[] {
+export function useExportItems(props: ExportProps): MenuItem[] {
+  const {
+    id,
+    title,
+    version,
+    latest,
+    files,
+    type,
+    canvas = false,
+    project,
+    projectFile,
+    officeFile = null,
+    sheet,
+    onDownloadPng,
+    saveCopyOnly = false,
+  } = props
   const { t } = useTranslation('artifacts')
   // A PDF is printed by a desktop app, also for the web client it serves.
   const prints = useHostHas('thumbnails')
-  const savesToProject = useHostHasRecord('projectFiles') === true
+  const saveTo = useSaveToProject(props)
   const noFolder = files > 1 && !canSaveFolders()
   const tile = (format: string, icon: IconSvgElement) => (
     <span className="ads-export__tile" data-format={format}>
@@ -139,30 +166,19 @@ export function useExportItems({
           ),
       })
     }
+    if (saveCopyOnly && !saveTo) return items
     items.push(...added)
-    if (type === 'document' && project !== null && savesToProject) {
-      const saveTo = (): void =>
-        takeVersion(
-          taken,
-          (version) =>
-            askArtifactDialog({
-              kind: 'saveToProject',
-              id,
-              title,
-              version,
-              project,
-              synced: projectFile,
-            }),
-          failed,
-        )
+    if (saveTo && project !== null) {
       if (projectFile === null) {
-        items.push({
+        const save = {
           label: t('saveToProject.menu'),
           icon: FolderExportIcon,
           shortcut: basename(project),
           divider: true,
           onSelect: saveTo,
-        })
+        }
+        if (saveCopyOnly) return [save]
+        items.push(save)
       } else {
         items.push(
           {
@@ -227,7 +243,7 @@ export function useExportItems({
       items.push({
         label: t('doc.export.copy'),
         icon: Copy01Icon,
-        divider: !(project !== null && savesToProject),
+        divider: !saveTo,
         onSelect: () =>
           takeVersion(
             taken,
@@ -252,6 +268,7 @@ export function useExportItems({
           window.kettu.artifacts.export(artifactRefOf(id), await savedVersion(taken)),
         ),
     })
+    if (saveCopyOnly) return items
     if (onDownloadPng) {
       items.push({
         label: t('canvas.downloadPng'),

@@ -1,7 +1,5 @@
-import type { ReactNode } from 'react'
 import {
   ArrowTurnBackwardIcon,
-  File01Icon,
   Message01Icon,
   Tick02Icon,
   UserIcon,
@@ -21,13 +19,8 @@ import { hostOfPath } from '@renderer/lib/host-paths'
 import { useNow } from '@renderer/lib/use-now'
 import { cn } from '@renderer/lib/utils'
 import { sessionTitle, useSessionsStore } from '@renderer/stores/sessions'
-import {
-  artifactShown,
-  openArtifactTab,
-  openSession,
-  taskPanel,
-  useViewStore,
-} from '@renderer/stores/view'
+import { openSession, taskPanel } from '@renderer/stores/view'
+import { DocumentChip } from './document-chip'
 import {
   openStepSession,
   outcomeTitle,
@@ -252,16 +245,7 @@ function RoundCard({ view, round }: { view: TaskView; round: RoundView }) {
           </div>
         )
       )}
-      {round.document && (
-        <DocumentChip
-          taskId={view.id}
-          artifactId={round.document.artifactId}
-          label={t('timeline.document', {
-            title: round.document.title,
-            version: round.document.version,
-          })}
-        />
-      )}
+      {round.document && <DocumentChip panel={taskPanel(view.id)} document={round.document} />}
     </article>
   )
 }
@@ -329,38 +313,6 @@ function RoundState({
         </Badge>
       )
   }
-}
-
-/** A document a step handed in; it opens beside the page. */
-export function DocumentChip({
-  taskId,
-  artifactId,
-  label,
-  className,
-  children,
-}: {
-  taskId: string
-  artifactId: string
-  label: string
-  className?: string
-  children?: ReactNode
-}) {
-  const panel = taskPanel(taskId)
-  const open = useViewStore((s) => artifactShown(s, panel, artifactId))
-  return (
-    <button
-      type="button"
-      aria-pressed={open}
-      onClick={() => openArtifactTab(panel, artifactId, { preview: true })}
-      className={cn(
-        'flex w-fit max-w-full items-center gap-1.5 rounded-lg bg-(--thread-chip) px-2.5 py-1 text-hint text-(--thread-ink) hover:bg-(--shell-chip-hover) focus-visible:outline-[1.5px] focus-visible:outline-(--focus) aria-pressed:shadow-[inset_0_0_0_1px_var(--focus)]',
-        className,
-      )}
-    >
-      <Glyph icon={File01Icon} size={13} className="shrink-0" />
-      {children ?? <span className="truncate">{label}</span>}
-    </button>
-  )
 }
 
 /** The steps still to come, in the workflow's order, each marked when it waits for you or is pinned. */
